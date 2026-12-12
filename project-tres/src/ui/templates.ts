@@ -15,15 +15,6 @@ export const COLOR_LABELS: Record<Color, string> = {
   blue: 'Blau',
 }
 
-const TYPE_LABELS: Record<CardType, string> = {
-  number: 'Zahl',
-  skip: 'Skip',
-  reverse: 'Reverse',
-  'draw-two': '+2',
-  wild: 'Wild',
-  'wild-draw-four': '+4',
-}
-
 const COLOR_ORDER: Record<CardColor, number> = {
   red: 0,
   yellow: 1,
@@ -119,12 +110,12 @@ export function renderCard(card: Card, options: CardRenderOptions = {}): string 
 
 function cardInner(card: Card): string {
   const glyph = cardGlyph(card)
-  const footer = card.type === 'number' ? colorLabel(card.color) : TYPE_LABELS[card.type]
   return `
     <span class="card__corner" aria-hidden="true">${glyph}</span>
     <span class="card__symbol">${symbolMarkup(card.color)}</span>
-    <span class="card__glyph" aria-hidden="true">${glyph}</span>
-    <span class="card__label" aria-hidden="true">${footer}</span>
+    <span class="card__oval">
+      <span class="card__glyph" aria-hidden="true">${glyph}</span>
+    </span>
   `
 }
 
@@ -132,8 +123,38 @@ function symbolMarkup(color: CardColor): string {
   return `<span class="symbol symbol--${color}" aria-hidden="true"></span>`
 }
 
-function colorLabel(color: CardColor): string {
-  return color === 'wild' ? 'Wild' : COLOR_LABELS[color]
+export function renderSetup(botCount: number): string {
+  return `
+    <div class="setup">
+      ${renderTopbar()}
+      <main class="setup__panel">
+        <h1 class="setup__title">Wie viele Gegner?</h1>
+        <p class="setup__hint">Wähle 1 bis 3 Bots. Du beginnst die Runde.</p>
+        <div class="bot-choices" role="radiogroup" aria-label="Anzahl der Bots">
+          ${[1, 2, 3]
+            .map(
+              (count) => `
+                <button
+                  type="button"
+                  class="bot-choice${count === botCount ? ' is-selected' : ''}"
+                  data-action="set-bots"
+                  data-count="${count}"
+                  role="radio"
+                  aria-checked="${count === botCount}"
+                >
+                  <span class="bot-choice__count">${count}</span>
+                  <span class="bot-choice__label">${count === 1 ? 'Bot' : 'Bots'}</span>
+                </button>
+              `,
+            )
+            .join('')}
+        </div>
+        <button type="button" class="btn btn--primary setup__start" data-action="start-game">
+          Spiel starten
+        </button>
+      </main>
+    </div>
+  `
 }
 
 export function renderApp(
@@ -259,7 +280,7 @@ function renderPiles(state: GameState, animateDiscard: boolean): string {
         <span class="pile__label">Farbe</span>
         <span class="color-chip color-chip--${choosingColor ? 'wild' : state.currentColor}">
           ${symbolMarkup(choosingColor ? 'wild' : state.currentColor)}
-          <span>${choosingColor ? 'Farbe offen' : COLOR_LABELS[state.currentColor]}</span>
+          <span>${choosingColor ? 'Offen' : COLOR_LABELS[state.currentColor]}</span>
         </span>
       </div>
     </div>
@@ -359,7 +380,10 @@ function renderOverlays(state: GameState, humanId: string): string {
         <div class="dialog">
           <h2 id="winner-title">Runde beendet</h2>
           <p class="winner">${escapeHtml(winner?.name ?? 'Niemand')} gewinnt!</p>
-          <button type="button" class="btn btn--primary" data-action="new-round">Neue Runde</button>
+          <div class="dialog__actions">
+            <button type="button" class="btn btn--primary" data-action="new-round">Neue Runde</button>
+            <button type="button" class="btn" data-action="change-setup">Setup ändern</button>
+          </div>
         </div>
       </div>
     `

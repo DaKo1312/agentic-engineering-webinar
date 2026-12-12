@@ -10,3 +10,6 @@
 - Rundenende mit Gewinnanzeige und „Neue Runde“
 - Platzhalter-Bots halten den Tisch spielbar; echte Bots und „Tres!“-Ruf folgen in Epic 2
 - Spieltisch vergrößert; das Mittelfeld bleibt stabil, unspielbare Karten sind farblich abgeschwächt, spielbare in voller Farbe
+- Startbildschirm mit Auswahl von 1–3 Bots; nach einer Runde „Neue Runde“ oder „Setup ändern“
+- Kartendesign an UNO angelehnt (farbige Kartenfläche, weißes Oval) — Werte stehen nicht mehr dreifach auf der Karte
+- Feste Breite für die Farbanzeige, damit die Farbwahl das Mittelfeld nicht mehr verschiebt

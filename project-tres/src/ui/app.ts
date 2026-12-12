@@ -11,14 +11,16 @@ import {
   type GameState,
 } from '../game/game'
 import { chooseBotAction, chooseBotColor } from './placeholder-bot'
-import { renderApp, statusText } from './templates'
+import { renderApp, renderSetup, statusText } from './templates'
 
 const HUMAN_ID = 'player-0'
-const PLAYER_NAMES = ['Du', 'Bot 1', 'Bot 2']
+const DEFAULT_BOT_COUNT = 2
 const BOT_DELAY_MS = 700
 
 export function mountGame(root: HTMLElement): void {
-  let state = createGame({ playerNames: PLAYER_NAMES })
+  let botCount = DEFAULT_BOT_COUNT
+  let screen: 'setup' | 'game' = 'setup'
+  let state = createGame({ playerNames: playerNames(botCount) })
   let botTimer: number | null = null
 
   // Persistent live region: the visible status is re-rendered on every
@@ -36,6 +38,28 @@ export function mountGame(root: HTMLElement): void {
       '[data-action], [data-card-id]',
     )
     if (!target) return
+
+    const setupAction = target.dataset.action
+    if (setupAction === 'set-bots') {
+      const count = Number(target.dataset.count)
+      if (count >= 1 && count <= 3) {
+        botCount = count
+        render()
+      }
+      return
+    }
+    if (setupAction === 'start-game') {
+      startGame()
+      return
+    }
+    if (setupAction === 'change-setup') {
+      clearBotTimer()
+      screen = 'setup'
+      render()
+      return
+    }
+
+    if (screen !== 'game') return
 
     const cardId = target.dataset.cardId
     if (cardId) {
@@ -65,11 +89,25 @@ export function mountGame(root: HTMLElement): void {
     }
   })
 
-  function update(nextState: () => GameState): void {
+  function clearBotTimer(): void {
     if (botTimer !== null) {
       window.clearTimeout(botTimer)
       botTimer = null
     }
+  }
+
+  function startGame(): void {
+    clearBotTimer()
+    state = createGame({ playerNames: playerNames(botCount) })
+    lastTopCardId = state.discardPile.at(-1)?.id ?? ''
+    announcedStatus = ''
+    screen = 'game'
+    render()
+    scheduleBot()
+  }
+
+  function update(nextState: () => GameState): void {
+    clearBotTimer()
     try {
       state = nextState()
     } catch (error) {
@@ -83,6 +121,15 @@ export function mountGame(root: HTMLElement): void {
   let lastTopCardId = state.discardPile.at(-1)?.id ?? ''
 
   function render(): void {
+    if (screen === 'setup') {
+      root.innerHTML = renderSetup(botCount)
+      if (announcedStatus !== 'Spielvorbereitung') {
+        announcedStatus = 'Spielvorbereitung'
+        announcer.textContent = 'Spielvorbereitung: Wähle 1 bis 3 Bots.'
+      }
+      return
+    }
+
     const topCardId = state.discardPile.at(-1)?.id ?? ''
     const animateDiscard = topCardId !== lastTopCardId
     lastTopCardId = topCardId
@@ -132,5 +179,8 @@ export function mountGame(root: HTMLElement): void {
   }
 
   render()
-  scheduleBot()
+}
+
+function playerNames(botCount: number): string[] {
+  return ['Du', ...Array.from({ length: botCount }, (_, index) => `Bot ${index + 1}`)]
 }
