@@ -12,6 +12,7 @@ import {
   type GameState,
 } from '../game/game'
 import { chooseBotAction, chooseBotColor, type Difficulty } from './bot'
+import { attachTilt, captureLayout, celebrate, playEffects } from './effects'
 import { renderApp, renderSetup, statusText } from './templates'
 
 const HUMAN_ID = 'player-0'
@@ -175,7 +176,7 @@ export function mountGame(root: HTMLElement): void {
     confirmRestart = false
     notice = ''
     state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
-    lastTopCardId = state.discardPile.at(-1)?.id ?? ''
+    dealPending = true
     announcedStatus = ''
     screen = 'game'
     render()
@@ -210,7 +211,10 @@ export function mountGame(root: HTMLElement): void {
     scheduleBot()
   }
 
-  let lastTopCardId = state.discardPile.at(-1)?.id ?? ''
+  let dealPending = false
+  let shownPhase = state.phase
+  let shownDialog = ''
+  attachTilt(root)
 
   function render(): void {
     if (screen === 'setup') {
@@ -226,12 +230,18 @@ export function mountGame(root: HTMLElement): void {
       return
     }
 
-    const topCardId = state.discardPile.at(-1)?.id ?? ''
-    const animateDiscard = topCardId !== lastTopCardId
-    lastTopCardId = topCardId
+    const layout = captureLayout(root)
     const focused = focusSelector()
-    root.innerHTML = renderApp(state, HUMAN_ID, animateDiscard, confirmRestart, notice)
+    root.innerHTML = renderApp(state, HUMAN_ID, confirmRestart, notice)
     restoreFocus(focused)
+    const overlay = root.querySelector('.overlay')
+    const dialog = overlay?.querySelector('h2')?.textContent ?? ''
+    if (dialog !== shownDialog) overlay?.classList.add('is-new')
+    shownDialog = dialog
+    playEffects(root, layout, dealPending)
+    dealPending = false
+    if (state.phase === 'round-over' && shownPhase !== 'round-over') celebrate()
+    shownPhase = state.phase
     const status = confirmRestart
       ? 'Neustart bestätigen?'
       : statusText(state, HUMAN_ID, notice)

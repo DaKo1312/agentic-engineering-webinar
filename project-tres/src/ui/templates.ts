@@ -82,60 +82,62 @@ interface CardRenderOptions {
   interactive?: boolean
   playable?: boolean
   disabled?: boolean
-  small?: boolean
-  animate?: boolean
+  style?: string
 }
 
 export function renderCard(card: Card, options: CardRenderOptions = {}): string {
-  const {
-    interactive = false,
-    playable = false,
-    disabled = false,
-    small = false,
-    animate = false,
-  } = options
+  const { interactive = false, playable = false, disabled = false, style = '' } = options
   const classes = ['card', `card--${card.color}`, `card--${card.type}`]
-  if (small) classes.push('card--small')
   if (playable) classes.push('is-playable')
-  if (disabled) classes.push('is-disabled')
-  if (animate) classes.push('card--pop')
+  const styleAttribute = style ? ` style="${style}"` : ''
 
   if (!interactive) {
-    return `<div class="${classes.join(' ')}" aria-hidden="true">${cardInner(card)}</div>`
+    return `<div class="${classes.join(' ')}"${styleAttribute} aria-hidden="true">${cardInner(card)}</div>`
   }
 
-  return `<button type="button" class="${classes.join(' ')}" data-card-id="${card.id}" aria-label="${
+  return `<button type="button" class="${classes.join(' ')}"${styleAttribute} data-card-id="${card.id}" aria-label="${
     escapeHtml(cardAriaLabel(card))
   }"${disabled ? ' disabled' : ''}>${cardInner(card)}</button>`
 }
 
 function cardInner(card: Card): string {
-  if (card.type === 'wild') {
-    return `
-      <span class="card__wheel card__wheel--mini" aria-hidden="true"></span>
-      <span class="card__oval">
-        <span class="card__wheel" aria-hidden="true"></span>
-      </span>
-    `
-  }
+  const wheel = '<span class="card__wheel"></span>'
+  const corner = card.type === 'wild' ? '✦' : cardGlyph(card)
+  let center = `<span class="card__glyph">${cardGlyph(card)}</span>`
+  if (card.type === 'wild') center = wheel
+  if (card.type === 'wild-draw-four') center = `${wheel}<span class="card__badge">+4</span>`
 
-  if (card.type === 'wild-draw-four') {
-    return `
-      <span class="card__corner" aria-hidden="true">+4</span>
-      <span class="card__oval card__oval--stacked">
-        <span class="card__wheel card__wheel--small" aria-hidden="true"></span>
-        <span class="card__glyph card__glyph--small" aria-hidden="true">+4</span>
-      </span>
-    `
-  }
-
-  const glyph = cardGlyph(card)
   return `
-    <span class="card__corner" aria-hidden="true">${glyph}</span>
-    <span class="card__oval">
-      <span class="card__glyph" aria-hidden="true">${glyph}</span>
-    </span>
+    <span class="card__corner" aria-hidden="true">${corner}</span>
+    <span class="card__emblem" aria-hidden="true">${center}</span>
+    <span class="card__corner card__corner--end" aria-hidden="true">${corner}</span>
   `
+}
+
+/** Decorative cards above the setup form. */
+function renderSetupFan(): string {
+  const cards: Card[] = [
+    { id: 'fan-1', color: 'red', type: 'number', value: 7 },
+    { id: 'fan-2', color: 'yellow', type: 'skip', value: null },
+    { id: 'fan-3', color: 'wild', type: 'wild', value: null },
+    { id: 'fan-4', color: 'green', type: 'reverse', value: null },
+    { id: 'fan-5', color: 'blue', type: 'draw-two', value: null },
+  ]
+  return `<div class="setup__fan">${cards
+    .map((card, index) =>
+      renderCard(card, {
+        style: `--rot:${(index - 2) * 9}deg;--drop:${(index - 2) ** 2 * 5}px;animation-delay:-${index * 0.6}s`,
+      }),
+    )
+    .join('')}</div>`
+}
+
+/** Position of a card within the fanned hand. */
+function fanStyle(index: number, count: number): string {
+  const offset = index - (count - 1) / 2
+  const angle = Math.min(4, 30 / count)
+  const curve = Math.min(2.2, 60 / count ** 2)
+  return `--rot:${(offset * angle).toFixed(2)}deg;--drop:${(offset ** 2 * curve).toFixed(1)}px`
 }
 
 export function renderSetup(
@@ -147,6 +149,7 @@ export function renderSetup(
     <div class="setup">
       ${renderTopbar(false)}
       <main class="setup__panel">
+        ${renderSetupFan()}
         <h1 class="setup__title">Wie viele Gegner?</h1>
         <p class="setup__hint">Wähle deinen Namen und 1 bis 3 Bots. Du beginnst die Runde.</p>
         <label class="setup__field">
@@ -208,7 +211,6 @@ export function renderSetup(
 export function renderApp(
   state: GameState,
   humanId: string,
-  animateDiscard = false,
   confirmRestart = false,
   notice = '',
 ): string {
@@ -220,18 +222,19 @@ export function renderApp(
   const hand = human ? sortHand(human.hand) : []
 
   return `
-    <div class="table">
+    <div class="table" data-color="${state.phase === 'choose-color' ? 'wild' : state.currentColor}">
       ${renderTopbar(true)}
-      ${renderPlayfield(state, humanId, animateDiscard, notice)}
+      ${renderPlayfield(state, humanId, notice)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
-        <div class="hand">
+        <div class="hand" style="--n:${Math.max(hand.length, 2)}">
           ${hand
-            .map((card) =>
+            .map((card, index) =>
               renderCard(card, {
                 interactive: true,
                 playable: playableIds.has(card.id),
                 disabled: !playableIds.has(card.id),
+                style: fanStyle(index, hand.length),
               }),
             )
             .join('')}
@@ -298,7 +301,6 @@ function opponentSeats(count: number): Seat[] {
 function renderPlayfield(
   state: GameState,
   humanId: string,
-  animateDiscard: boolean,
   notice: string,
 ): string {
   const opponents = state.players.filter((player) => player.id !== humanId).slice(0, 3)
@@ -315,7 +317,10 @@ function renderPlayfield(
         })
         .join('')}
       <div class="table-center">
-        <div class="center-stage">${renderPiles(state, animateDiscard)}</div>
+        <div class="center-stage">
+          <div class="direction${state.direction === -1 ? ' direction--reverse' : ''}" aria-hidden="true"></div>
+          ${renderPiles(state)}
+        </div>
         <p class="status">${escapeHtml(statusText(state, humanId, notice))}</p>
         ${renderActions(state, humanId)}
       </div>
@@ -325,41 +330,56 @@ function renderPlayfield(
 
 function renderOpponent(player: GameState['players'][number], state: GameState): string {
   const active = state.phase !== 'round-over' && currentPlayer(state).id === player.id
-  const backs = Array.from({ length: Math.min(player.hand.length, 10) }, () =>
-    '<span class="card-back"></span>',
+  const shown = Math.min(player.hand.length, 8)
+  const backs = Array.from(
+    { length: shown },
+    (_, index) =>
+      `<span class="card-back" style="transform:rotate(${(index - (shown - 1) / 2) * 6}deg)"></span>`,
   ).join('')
 
   return `
-    <article class="opponent${active ? ' is-active' : ''}">
+    <article class="opponent${active ? ' is-active' : ''}" data-player-id="${player.id}" data-cards="${player.hand.length}">
       <div class="opponent__head">
+        <span class="opponent__avatar" aria-hidden="true">${escapeHtml(player.name.charAt(0))}</span>
         <span class="opponent__name">${escapeHtml(player.name)}</span>
-        <span class="opponent__count">${player.hand.length} Karten</span>
+        <span class="opponent__count">${player.hand.length}<span class="sr-only"> Karten</span></span>
       </div>
       <div class="opponent__backs" aria-hidden="true">${backs}</div>
     </article>
   `
 }
 
-function renderPiles(state: GameState, animateDiscard: boolean): string {
+/** Stable, slightly crooked angle per card, so the pile looks thrown. */
+function tilt(card: Card): number {
+  let hash = 0
+  for (const char of card.id) hash = (hash * 31 + char.charCodeAt(0)) % 997
+  return (hash % 25) - 12
+}
+
+function renderPiles(state: GameState): string {
   const top = topCard(state)
   const choosingColor = state.phase === 'choose-color'
+  const stack = state.discardPile
+    .slice(-4)
+    .map((card) => renderCard(card, { style: `--tilt:${tilt(card)}deg` }))
+    .join('')
   return `
     <div class="piles">
       <div class="pile">
-        <span class="pile__label">Nachziehstapel</span>
         <div class="card-back card-back--pile">
           <span class="card-back__count">${state.drawPile.length}</span>
         </div>
-      </div>
-      <div class="pile pile--discard">
-        <span class="pile__label">Ablage</span>
-        ${renderCard(top, { animate: animateDiscard })}
+        <span class="pile__label">Stapel</span>
       </div>
       <div class="pile">
-        <span class="pile__label">Farbe</span>
+        <div class="discard" data-top="${top.id}">${stack}</div>
+        <span class="pile__label">Ablage</span>
+      </div>
+      <div class="pile">
         <span class="color-chip color-chip--${choosingColor ? 'wild' : state.currentColor}">
           <span>${choosingColor ? 'Offen' : COLOR_LABELS[state.currentColor]}</span>
         </span>
+        <span class="pile__label">Farbe</span>
       </div>
     </div>
   `
