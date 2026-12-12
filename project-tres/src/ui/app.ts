@@ -80,8 +80,13 @@ export function mountGame(root: HTMLElement): void {
     scheduleBot()
   }
 
+  let lastTopCardId = state.discardPile.at(-1)?.id ?? ''
+
   function render(): void {
-    root.innerHTML = renderApp(state, HUMAN_ID)
+    const topCardId = state.discardPile.at(-1)?.id ?? ''
+    const animateDiscard = topCardId !== lastTopCardId
+    lastTopCardId = topCardId
+    root.innerHTML = renderApp(state, HUMAN_ID, animateDiscard)
     const status = statusText(state, HUMAN_ID)
     if (status !== announcedStatus) {
       announcedStatus = status

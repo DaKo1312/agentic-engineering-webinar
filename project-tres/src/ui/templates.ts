@@ -91,14 +91,22 @@ interface CardRenderOptions {
   playable?: boolean
   disabled?: boolean
   small?: boolean
+  animate?: boolean
 }
 
 export function renderCard(card: Card, options: CardRenderOptions = {}): string {
-  const { interactive = false, playable = false, disabled = false, small = false } = options
+  const {
+    interactive = false,
+    playable = false,
+    disabled = false,
+    small = false,
+    animate = false,
+  } = options
   const classes = ['card', `card--${card.color}`, `card--${card.type}`]
   if (small) classes.push('card--small')
   if (playable) classes.push('is-playable')
   if (disabled) classes.push('is-disabled')
+  if (animate) classes.push('card--pop')
 
   if (!interactive) {
     return `<div class="${classes.join(' ')}" aria-hidden="true">${cardInner(card)}</div>`
@@ -128,7 +136,11 @@ function colorLabel(color: CardColor): string {
   return color === 'wild' ? 'Wild' : COLOR_LABELS[color]
 }
 
-export function renderApp(state: GameState, humanId: string): string {
+export function renderApp(
+  state: GameState,
+  humanId: string,
+  animateDiscard = false,
+): string {
   const human = findPlayer(state, humanId)
   const humanTurn = state.phase !== 'round-over' && currentPlayer(state).id === humanId
   const playableIds = new Set(
@@ -139,7 +151,7 @@ export function renderApp(state: GameState, humanId: string): string {
   return `
     <div class="table">
       ${renderTopbar()}
-      ${renderPlayfield(state, humanId)}
+      ${renderPlayfield(state, humanId, animateDiscard)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
         <div class="hand">
@@ -184,7 +196,11 @@ function opponentSeats(count: number): Seat[] {
   return ['left', 'top', 'right']
 }
 
-function renderPlayfield(state: GameState, humanId: string): string {
+function renderPlayfield(
+  state: GameState,
+  humanId: string,
+  animateDiscard: boolean,
+): string {
   const opponents = state.players.filter((player) => player.id !== humanId).slice(0, 3)
   const seats = opponentSeats(opponents.length)
 
@@ -199,7 +215,7 @@ function renderPlayfield(state: GameState, humanId: string): string {
         })
         .join('')}
       <div class="table-center">
-        ${renderPiles(state)}
+        <div class="center-stage">${renderPiles(state, animateDiscard)}</div>
         <p class="status">${escapeHtml(statusText(state, humanId))}</p>
         ${renderActions(state, humanId)}
       </div>
@@ -224,7 +240,7 @@ function renderOpponent(player: GameState['players'][number], state: GameState):
   `
 }
 
-function renderPiles(state: GameState): string {
+function renderPiles(state: GameState, animateDiscard: boolean): string {
   const top = topCard(state)
   const choosingColor = state.phase === 'choose-color'
   return `
@@ -237,7 +253,7 @@ function renderPiles(state: GameState): string {
       </div>
       <div class="pile pile--discard">
         <span class="pile__label">Ablage</span>
-        ${renderCard(top)}
+        ${renderCard(top, { animate: animateDiscard })}
       </div>
       <div class="pile">
         <span class="pile__label">Farbe</span>
@@ -284,8 +300,10 @@ export function statusText(state: GameState, humanId: string): string {
 }
 
 function renderActions(state: GameState, humanId: string): string {
+  // The container is always rendered so the table does not jump when
+  // buttons appear or disappear.
   if (state.phase !== 'playing' || currentPlayer(state).id !== humanId) {
-    return ''
+    return '<div class="actions" aria-hidden="true"></div>'
   }
 
   if (state.pendingPenalty) {

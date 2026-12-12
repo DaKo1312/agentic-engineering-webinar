@@ -9,3 +9,4 @@
 - Gegner sitzen je nach Anzahl um die eigene Hand herum: 1 gegenüber, 2 links/rechts, 3 links/gegenüber/rechts
 - Rundenende mit Gewinnanzeige und „Neue Runde“
 - Platzhalter-Bots halten den Tisch spielbar; echte Bots und „Tres!“-Ruf folgen in Epic 2
+- Spieltisch vergrößert; das Mittelfeld bleibt stabil, unspielbare Karten sind farblich abgeschwächt, spielbare in voller Farbe

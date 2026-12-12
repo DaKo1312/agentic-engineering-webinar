@@ -67,12 +67,12 @@ body {
 /* ---------- Layout ---------- */
 
 .table {
-  max-width: 1080px;
+  max-width: 1180px;
   margin: 0 auto;
   min-height: calc(100vh - 56px);
   display: grid;
   grid-template-rows: auto 1fr auto;
-  gap: 22px;
+  gap: 26px;
 }
 
 .table > * {
@@ -94,7 +94,7 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.7rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -102,11 +102,11 @@ body {
 .brand__mark {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   color: #0b1524;
   background: linear-gradient(135deg, var(--red), var(--yellow) 42%, var(--green) 72%, var(--blue));
   box-shadow: var(--shadow);
@@ -150,8 +150,8 @@ body {
 }
 
 .opponent {
-  min-width: 150px;
-  padding: 10px 14px 12px;
+  min-width: 168px;
+  padding: 12px 16px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -171,7 +171,7 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  font-size: 0.9rem;
+  font-size: 0.98rem;
 }
 
 .opponent__name {
@@ -189,11 +189,11 @@ body {
 }
 
 .opponent__backs .card-back {
-  width: 22px;
-  height: 32px;
-  margin-right: -12px;
+  width: 26px;
+  height: 38px;
+  margin-right: -14px;
   border-width: 1px;
-  border-radius: 4px;
+  border-radius: 5px;
 }
 
 .table-center {
@@ -202,8 +202,17 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
+}
+
+/* Fixed stage for the piles so the middle never jumps while buttons and
+   status texts change between turns. */
+.center-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 176px;
 }
 
 .piles {
@@ -211,7 +220,7 @@ body {
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(18px, 5vw, 44px);
+  gap: clamp(20px, 5vw, 48px);
   max-width: 100%;
 }
 
@@ -230,9 +239,9 @@ body {
 }
 
 .status {
-  min-height: 1.5em;
+  min-height: 1.6em;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   text-align: center;
 }
 
@@ -240,8 +249,9 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  min-height: 42px;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
 }
 
 /* ---------- Cards ---------- */
@@ -251,11 +261,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 76px;
-  height: 112px;
-  padding: 6px;
+  width: 88px;
+  height: 128px;
+  padding: 7px;
   border: 2px solid var(--card-color, var(--border));
-  border-radius: 12px;
+  border-radius: 14px;
   background: linear-gradient(180deg, #fdfdff, #e9eef7);
   color: var(--card-ink, #1b2433);
   font: inherit;
@@ -322,36 +332,36 @@ button.card {
 
 .card:disabled,
 .card.is-disabled {
-  cursor: not-allowed;
-  filter: saturate(0.72) brightness(0.94);
-  opacity: 0.82;
+  cursor: default;
+  filter: saturate(0.3);
+  opacity: 0.92;
 }
 
 .card__corner {
   position: absolute;
-  top: 6px;
-  left: 8px;
-  font-size: 0.82rem;
+  top: 7px;
+  left: 9px;
+  font-size: 0.9rem;
   line-height: 1;
 }
 
 .card__symbol {
   position: absolute;
-  top: 26px;
-  left: 8px;
+  top: 29px;
+  left: 9px;
   display: inline-flex;
 }
 
 .card__glyph {
-  font-size: 2rem;
+  font-size: 2.3rem;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .card__label {
   position: absolute;
-  bottom: 7px;
-  font-size: 0.58rem;
+  bottom: 8px;
+  font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -419,9 +429,9 @@ button.card {
 .card-back--pile {
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 112px;
-  border-radius: 12px;
+  width: 88px;
+  height: 128px;
+  border-radius: 14px;
 }
 
 .card-back__count {
@@ -437,7 +447,7 @@ button.card {
   font-weight: 700;
 }
 
-.pile--discard .card {
+.card--pop {
   animation: card-pop 0.18s ease;
 }
 
@@ -475,7 +485,7 @@ button.card {
 
 .hand .card {
   flex-shrink: 0;
-  margin-left: -26px;
+  margin-left: -32px;
 }
 
 .hand .card:first-child {
@@ -493,12 +503,13 @@ button.card {
 /* ---------- Buttons & chips ---------- */
 
 .btn {
-  padding: 10px 22px;
+  padding: 11px 26px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-strong);
   color: var(--text);
   font: inherit;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -693,17 +704,31 @@ button.card {
   }
 
   .card {
-    width: 64px;
-    height: 94px;
+    width: 72px;
+    height: 104px;
   }
 
   .card__glyph {
-    font-size: 1.6rem;
+    font-size: 1.8rem;
+  }
+
+  .card__corner {
+    top: 5px;
+    left: 7px;
+  }
+
+  .card__symbol {
+    top: 24px;
+    left: 7px;
+  }
+
+  .card__label {
+    bottom: 6px;
   }
 
   .card-back--pile {
-    width: 64px;
-    height: 94px;
+    width: 72px;
+    height: 104px;
   }
 
   .hand {
@@ -712,11 +737,15 @@ button.card {
   }
 
   .hand .card {
-    margin-left: -30px;
+    margin-left: -34px;
+  }
+
+  .center-stage {
+    min-height: 148px;
   }
 
   .status {
-    font-size: 0.98rem;
+    font-size: 1.02rem;
   }
 }
 
