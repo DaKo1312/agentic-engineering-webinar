@@ -49,27 +49,29 @@ export function createGame(options: CreateGameOptions): GameState {
     hand: [],
   }))
 
+  const requiredCards = players.length * handSize
+  if (requiredCards > deck.length - 1) {
+    throw new Error(
+      `Cannot deal ${handSize} cards to ${players.length} players from the deck`,
+    )
+  }
+
   for (let round = 0; round < handSize; round++) {
     for (const player of players) {
       const card = deck.pop()
-      if (card) player.hand.push(card)
+      if (!card) throw new Error('Deck ran out while dealing')
+      player.hand.push(card)
     }
   }
 
-  // The starting card is always a number card; special cards go back
-  // into the pile and it is reshuffled.
-  let startingCard = deck.pop()
-  while (startingCard && startingCard.type !== 'number') {
-    deck.push(startingCard)
-    const reshuffled = shuffle(deck, random)
-    deck.length = 0
-    deck.push(...reshuffled)
-    startingCard = deck.pop()
+  // The starting card is always a number card. Specials that would have
+  // been flipped are effectively ignored: the first number card in the
+  // shuffled pile becomes the starter, the rest stays in random order.
+  const startingIndex = deck.findIndex((card) => card.type === 'number')
+  if (startingIndex === -1) {
+    throw new Error('Not enough number cards left to start the round')
   }
-
-  if (!startingCard) {
-    throw new Error('Deck does not contain a number card to start the round')
-  }
+  const [startingCard] = deck.splice(startingIndex, 1)
 
   return {
     players,

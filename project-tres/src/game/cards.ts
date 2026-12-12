@@ -63,7 +63,8 @@ function makeCard(
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
+    // Clamp in case an injected random source returns exactly 1.
+    const j = Math.min(i, Math.max(0, Math.floor(random() * (i + 1))))
     const swap = result[i]
     result[i] = result[j]
     result[j] = swap

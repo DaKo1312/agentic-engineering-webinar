@@ -464,10 +464,13 @@ button.card {
 
 .hand {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   align-items: flex-end;
   padding: 18px 24px 6px;
   max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 .hand .card {
@@ -550,6 +553,10 @@ button.card {
 
 .color-chip--blue {
   --chip-color: var(--blue);
+}
+
+.color-chip--wild {
+  --chip-color: var(--wild);
 }
 
 /* ---------- Overlays ---------- */
@@ -701,10 +708,7 @@ button.card {
 
   .hand {
     width: 100%;
-    justify-content: flex-start;
-    overflow-x: auto;
     padding: 18px 28px 10px;
-    scrollbar-width: thin;
   }
 
   .hand .card {

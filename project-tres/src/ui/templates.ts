@@ -200,7 +200,7 @@ function renderPlayfield(state: GameState, humanId: string): string {
         .join('')}
       <div class="table-center">
         ${renderPiles(state)}
-        <p class="status" aria-live="polite">${escapeHtml(statusText(state, humanId))}</p>
+        <p class="status">${escapeHtml(statusText(state, humanId))}</p>
         ${renderActions(state, humanId)}
       </div>
     </section>
@@ -226,6 +226,7 @@ function renderOpponent(player: GameState['players'][number], state: GameState):
 
 function renderPiles(state: GameState): string {
   const top = topCard(state)
+  const choosingColor = state.phase === 'choose-color'
   return `
     <div class="piles">
       <div class="pile">
@@ -240,16 +241,16 @@ function renderPiles(state: GameState): string {
       </div>
       <div class="pile">
         <span class="pile__label">Farbe</span>
-        <span class="color-chip color-chip--${state.currentColor}">
-          ${symbolMarkup(state.currentColor)}
-          <span>${COLOR_LABELS[state.currentColor]}</span>
+        <span class="color-chip color-chip--${choosingColor ? 'wild' : state.currentColor}">
+          ${symbolMarkup(choosingColor ? 'wild' : state.currentColor)}
+          <span>${choosingColor ? 'Farbe offen' : COLOR_LABELS[state.currentColor]}</span>
         </span>
       </div>
     </div>
   `
 }
 
-function statusText(state: GameState, humanId: string): string {
+export function statusText(state: GameState, humanId: string): string {
   if (state.phase === 'round-over') {
     const winner = state.winnerId ? findPlayer(state, state.winnerId) : undefined
     return winner ? `${winner.name} hat die Runde gewonnen!` : 'Runde beendet.'

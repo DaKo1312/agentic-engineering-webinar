@@ -106,6 +106,12 @@ describe('deck', () => {
     expect(input).toEqual(copy)
     expect(result).toHaveLength(108)
   })
+
+  it('stays intact when an injected random source returns exactly 1', () => {
+    const result = shuffle(createDeck(), () => 1)
+    expect(result.filter(Boolean)).toHaveLength(108)
+    expect(new Set(result.map((entry) => entry.id)).size).toBe(108)
+  })
 })
 
 describe('createGame', () => {
@@ -128,6 +134,12 @@ describe('createGame', () => {
       const game = createGame({ playerNames: ['A', 'B'], random: mulberry32(seed) })
       expect(topCard(game).type).toBe('number')
     }
+  })
+
+  it('rejects deals that need more cards than the deck holds', () => {
+    expect(() =>
+      createGame({ playerNames: ['A', 'B'], startingHandSize: 60, random: mulberry32(1) }),
+    ).toThrow()
   })
 })
 

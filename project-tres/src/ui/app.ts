@@ -11,7 +11,7 @@ import {
   type GameState,
 } from '../game/game'
 import { chooseBotAction, chooseBotColor } from './placeholder-bot'
-import { renderApp } from './templates'
+import { renderApp, statusText } from './templates'
 
 const HUMAN_ID = 'player-0'
 const PLAYER_NAMES = ['Du', 'Bot 1', 'Bot 2']
@@ -20,6 +20,16 @@ const BOT_DELAY_MS = 700
 export function mountGame(root: HTMLElement): void {
   let state = createGame({ playerNames: PLAYER_NAMES })
   let botTimer: number | null = null
+
+  // Persistent live region: the visible status is re-rendered on every
+  // state change, but screen readers only announce text updates that
+  // happen inside a node that stays in the document.
+  const announcer = document.createElement('p')
+  announcer.className = 'sr-only'
+  announcer.setAttribute('aria-live', 'polite')
+  announcer.setAttribute('aria-atomic', 'true')
+  document.body.append(announcer)
+  let announcedStatus = ''
 
   root.addEventListener('click', (event) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>(
@@ -72,6 +82,11 @@ export function mountGame(root: HTMLElement): void {
 
   function render(): void {
     root.innerHTML = renderApp(state, HUMAN_ID)
+    const status = statusText(state, HUMAN_ID)
+    if (status !== announcedStatus) {
+      announcedStatus = status
+      announcer.textContent = status
+    }
   }
 
   function scheduleBot(): void {
