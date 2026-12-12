@@ -9,7 +9,7 @@ import {
   takePenalty,
   type GameState,
 } from '../game/game'
-import { chooseBotAction, chooseBotColor } from './placeholder-bot'
+import { chooseBotAction, chooseBotColor, type Difficulty } from './bot'
 import { renderApp, renderSetup, statusText } from './templates'
 
 const HUMAN_ID = 'player-0'
@@ -34,6 +34,7 @@ const BOT_NAMES = [
 export function mountGame(root: HTMLElement): void {
   let botCount = DEFAULT_BOT_COUNT
   let playerName = DEFAULT_PLAYER_NAME
+  let difficulty: Difficulty = 'easy'
   let screen: 'setup' | 'game' = 'setup'
   let state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
   let botTimer: number | null = null
@@ -65,6 +66,18 @@ export function mountGame(root: HTMLElement): void {
           const selected = choice.dataset.count === String(count)
           choice.classList.toggle('is-selected', selected)
           choice.setAttribute('aria-checked', String(selected))
+        })
+      }
+      return
+    }
+    if (setupAction === 'set-difficulty') {
+      const value = target.dataset.difficulty
+      if (value === 'easy' || value === 'hard') {
+        difficulty = value
+        root.querySelectorAll<HTMLElement>('.difficulty__option').forEach((option) => {
+          const selected = option.dataset.difficulty === value
+          option.classList.toggle('is-selected', selected)
+          option.setAttribute('aria-checked', String(selected))
         })
       }
       return
@@ -171,6 +184,7 @@ export function mountGame(root: HTMLElement): void {
       root.innerHTML = renderSetup(
         botCount,
         playerName === DEFAULT_PLAYER_NAME ? '' : playerName,
+        difficulty,
       )
       if (announcedStatus !== 'Spielvorbereitung') {
         announcedStatus = 'Spielvorbereitung'
@@ -197,7 +211,7 @@ export function mountGame(root: HTMLElement): void {
       if (state.colorChooserId === HUMAN_ID) return
       botTimer = window.setTimeout(() => {
         botTimer = null
-        update(() => chooseColor(state, chooseBotColor(state)))
+        update(() => chooseColor(state, chooseBotColor(state, difficulty)))
       }, BOT_DELAY_MS)
       return
     }
@@ -217,7 +231,7 @@ export function mountGame(root: HTMLElement): void {
       return
     }
 
-    const action = chooseBotAction(state)
+    const action = chooseBotAction(state, difficulty)
     if (action.type === 'play') {
       update(() => playCard(state, action.cardId))
     } else if (action.type === 'draw') {

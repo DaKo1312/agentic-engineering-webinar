@@ -7,6 +7,7 @@ import {
   topCard,
   type GameState,
 } from '../game/game'
+import type { Difficulty } from './bot'
 
 export const COLOR_LABELS: Record<Color, string> = {
   red: 'Rot',
@@ -137,7 +138,11 @@ function cardInner(card: Card): string {
   `
 }
 
-export function renderSetup(botCount: number, playerName: string): string {
+export function renderSetup(
+  botCount: number,
+  playerName: string,
+  difficulty: Difficulty,
+): string {
   return `
     <div class="setup">
       ${renderTopbar(false)}
@@ -174,6 +179,23 @@ export function renderSetup(botCount: number, playerName: string): string {
               `,
             )
             .join('')}
+        </div>
+        <div class="setup__field">
+          <span class="setup__field-label">Schwierigkeit</span>
+          <div class="difficulty" role="radiogroup" aria-label="Schwierigkeit">
+            ${difficultyOption(
+              'easy',
+              'Leicht',
+              'Bots spielen locker drauflos.',
+              difficulty === 'easy',
+            )}
+            ${difficultyOption(
+              'hard',
+              'Schwer',
+              'Bots nutzen Sonderkarten gezielt.',
+              difficulty === 'hard',
+            )}
+          </div>
         </div>
         <button type="button" class="btn btn--primary setup__start" data-action="start-game">
           Spiel starten
@@ -217,6 +239,27 @@ export function renderApp(
       </section>
       ${renderOverlays(state, humanId, confirmRestart)}
     </div>
+  `
+}
+
+function difficultyOption(
+  value: Difficulty,
+  name: string,
+  hint: string,
+  selected: boolean,
+): string {
+  return `
+    <button
+      type="button"
+      class="difficulty__option${selected ? ' is-selected' : ''}"
+      data-action="set-difficulty"
+      data-difficulty="${value}"
+      role="radio"
+      aria-checked="${selected}"
+    >
+      <span class="difficulty__name">${name}</span>
+      <span class="difficulty__hint">${hint}</span>
+    </button>
   `
 }
 

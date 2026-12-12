@@ -689,6 +689,53 @@ button.card {
   text-transform: uppercase;
 }
 
+.difficulty {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.difficulty__option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.difficulty__option:hover {
+  transform: translateY(-2px);
+  background: #27415f;
+}
+
+.difficulty__option.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-strong));
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.difficulty__name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.difficulty__hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
 .setup__start {
   width: 100%;
 }
@@ -832,6 +879,18 @@ button.card {
 
   .name-input {
     font-size: 1.05rem;
+  }
+
+  .difficulty {
+    gap: 10px;
+  }
+
+  .difficulty__option {
+    padding: 12px 14px;
+  }
+
+  .difficulty__hint {
+    font-size: 0.78rem;
   }
 
   .playfield {

@@ -15,6 +15,7 @@
 - Die Auswahl der Gegneranzahl springt nicht mehr
 - „Neustart“ im Kopfbereich startet die Partie jederzeit nach einer Bestätigung neu
 - Spieltisch, Karten, Gegner, Dialoge und Setup um etwa 25 % vergrößert (Desktop); Mobile bleibt kompakt
+- Zwei Schwierigkeitsmodi: „Leicht“ (Bots spielen locker) und „Schwer“ (Bots setzen Sonderkarten gezielt ein)
 - Kartendesign an UNO angelehnt (farbige Kartenfläche, weißes Oval) — Werte stehen nicht mehr dreifach auf der Karte, Form-Symbole entfallen
 - Wild- und +4-Karte zeigen den vierteiligen Farbkreis als Zeichen für die freie Farbwahl
 - Feste Breite für die Farbanzeige, damit die Farbwahl das Mittelfeld nicht mehr verschiebt
