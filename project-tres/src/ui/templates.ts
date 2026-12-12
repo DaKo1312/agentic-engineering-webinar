@@ -1,0 +1,333 @@
+import { COLORS, type Card, type CardColor, type CardType, type Color } from '../game/cards'
+import {
+  canDraw,
+  currentPlayer,
+  findPlayer,
+  playableCards,
+  topCard,
+  type GameState,
+} from '../game/game'
+
+export const COLOR_LABELS: Record<Color, string> = {
+  red: 'Rot',
+  yellow: 'Gelb',
+  green: 'Grün',
+  blue: 'Blau',
+}
+
+const TYPE_LABELS: Record<CardType, string> = {
+  number: 'Zahl',
+  skip: 'Skip',
+  reverse: 'Reverse',
+  'draw-two': '+2',
+  wild: 'Wild',
+  'wild-draw-four': '+4',
+}
+
+const COLOR_ORDER: Record<CardColor, number> = {
+  red: 0,
+  yellow: 1,
+  green: 2,
+  blue: 3,
+  wild: 4,
+}
+
+const TYPE_ORDER: Record<CardType, number> = {
+  number: 0,
+  skip: 1,
+  reverse: 2,
+  'draw-two': 3,
+  wild: 4,
+  'wild-draw-four': 5,
+}
+
+export function sortHand(cards: readonly Card[]): Card[] {
+  return [...cards].sort((a, b) => {
+    return (
+      COLOR_ORDER[a.color] - COLOR_ORDER[b.color] ||
+      TYPE_ORDER[a.type] - TYPE_ORDER[b.type] ||
+      (a.value ?? 0) - (b.value ?? 0)
+    )
+  })
+}
+
+export function cardGlyph(card: Card): string {
+  switch (card.type) {
+    case 'number':
+      return String(card.value)
+    case 'skip':
+      return '⊘'
+    case 'reverse':
+      return '↺'
+    case 'draw-two':
+      return '+2'
+    case 'wild':
+      return '★'
+    case 'wild-draw-four':
+      return '+4'
+  }
+}
+
+export function cardAriaLabel(card: Card): string {
+  const colorName = card.color === 'wild' ? '' : `${COLOR_LABELS[card.color]} `
+  switch (card.type) {
+    case 'number':
+      return `${colorName}${card.value}`
+    case 'skip':
+      return `${colorName}Aussetzen`
+    case 'reverse':
+      return `${colorName}Richtungswechsel`
+    case 'draw-two':
+      return `${colorName}Zwei ziehen`
+    case 'wild':
+      return 'Farbwahl'
+    case 'wild-draw-four':
+      return 'Farbwahl, vier ziehen'
+  }
+}
+
+interface CardRenderOptions {
+  interactive?: boolean
+  playable?: boolean
+  disabled?: boolean
+  small?: boolean
+}
+
+export function renderCard(card: Card, options: CardRenderOptions = {}): string {
+  const { interactive = false, playable = false, disabled = false, small = false } = options
+  const classes = ['card', `card--${card.color}`, `card--${card.type}`]
+  if (small) classes.push('card--small')
+  if (playable) classes.push('is-playable')
+  if (disabled) classes.push('is-disabled')
+
+  if (!interactive) {
+    return `<div class="${classes.join(' ')}" aria-hidden="true">${cardInner(card)}</div>`
+  }
+
+  return `<button type="button" class="${classes.join(' ')}" data-card-id="${card.id}" aria-label="${
+    escapeHtml(cardAriaLabel(card))
+  }"${disabled ? ' disabled' : ''}>${cardInner(card)}</button>`
+}
+
+function cardInner(card: Card): string {
+  const glyph = cardGlyph(card)
+  const footer = card.type === 'number' ? colorLabel(card.color) : TYPE_LABELS[card.type]
+  return `
+    <span class="card__corner" aria-hidden="true">${glyph}</span>
+    <span class="card__symbol">${symbolMarkup(card.color)}</span>
+    <span class="card__glyph" aria-hidden="true">${glyph}</span>
+    <span class="card__label" aria-hidden="true">${footer}</span>
+  `
+}
+
+function symbolMarkup(color: CardColor): string {
+  return `<span class="symbol symbol--${color}" aria-hidden="true"></span>`
+}
+
+function colorLabel(color: CardColor): string {
+  return color === 'wild' ? 'Wild' : COLOR_LABELS[color]
+}
+
+export function renderApp(state: GameState, humanId: string): string {
+  const human = findPlayer(state, humanId)
+  const humanTurn = state.phase !== 'round-over' && currentPlayer(state).id === humanId
+  const playableIds = new Set(
+    humanTurn ? playableCards(state).map((card) => card.id) : [],
+  )
+  const hand = human ? sortHand(human.hand) : []
+
+  return `
+    <div class="table">
+      ${renderTopbar()}
+      <section class="opponents" aria-label="Gegner">
+        ${state.players
+          .filter((player) => player.id !== humanId)
+          .map((player) => renderOpponent(player, state))
+          .join('')}
+      </section>
+      <section class="table-center">
+        ${renderPiles(state)}
+        <p class="status" aria-live="polite">${escapeHtml(statusText(state, humanId))}</p>
+        ${renderActions(state, humanId)}
+      </section>
+      <section class="hand-area" aria-label="Deine Hand">
+        <h2 class="sr-only">Deine Hand</h2>
+        <div class="hand">
+          ${hand
+            .map((card) =>
+              renderCard(card, {
+                interactive: true,
+                playable: playableIds.has(card.id),
+                disabled: !playableIds.has(card.id),
+              }),
+            )
+            .join('')}
+        </div>
+        <p class="hand-label">Deine Hand · ${hand.length} Karten</p>
+      </section>
+      ${renderOverlays(state, humanId)}
+    </div>
+  `
+}
+
+function renderTopbar(): string {
+  return `
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">t</span>
+        <h1>tres</h1>
+      </div>
+      <p class="topbar__tagline">Kartenfarben-Duell</p>
+    </header>
+  `
+}
+
+function renderOpponent(player: GameState['players'][number], state: GameState): string {
+  const active = state.phase !== 'round-over' && currentPlayer(state).id === player.id
+  const backs = Array.from({ length: Math.min(player.hand.length, 10) }, () =>
+    '<span class="card-back"></span>',
+  ).join('')
+
+  return `
+    <article class="opponent${active ? ' is-active' : ''}">
+      <div class="opponent__head">
+        <span class="opponent__name">${escapeHtml(player.name)}</span>
+        <span class="opponent__count">${player.hand.length} Karten</span>
+      </div>
+      <div class="opponent__backs" aria-hidden="true">${backs}</div>
+    </article>
+  `
+}
+
+function renderPiles(state: GameState): string {
+  const top = topCard(state)
+  return `
+    <div class="piles">
+      <div class="pile">
+        <span class="pile__label">Nachziehstapel</span>
+        <div class="card-back card-back--pile">
+          <span class="card-back__count">${state.drawPile.length}</span>
+        </div>
+      </div>
+      <div class="pile pile--discard">
+        <span class="pile__label">Ablage</span>
+        ${renderCard(top)}
+      </div>
+      <div class="pile">
+        <span class="pile__label">Farbe</span>
+        <span class="color-chip color-chip--${state.currentColor}">
+          ${symbolMarkup(state.currentColor)}
+          <span>${COLOR_LABELS[state.currentColor]}</span>
+        </span>
+      </div>
+    </div>
+  `
+}
+
+function statusText(state: GameState, humanId: string): string {
+  if (state.phase === 'round-over') {
+    const winner = state.winnerId ? findPlayer(state, state.winnerId) : undefined
+    return winner ? `${winner.name} hat die Runde gewonnen!` : 'Runde beendet.'
+  }
+
+  const player = currentPlayer(state)
+
+  if (state.phase === 'choose-color') {
+    return player.id === humanId
+      ? 'Wähle eine Farbe für deine Wild-Karte.'
+      : `${player.name} wählt eine Farbe …`
+  }
+
+  if (player.id !== humanId) {
+    return `${player.name} ist dran …`
+  }
+
+  if (state.pendingPenalty) {
+    return `Offene Strafe: ${state.pendingPenalty.amount} Karten — stapeln oder aufnehmen.`
+  }
+
+  if (state.drawnCardId) {
+    return 'Die gezogene Karte passt — lege sie oder beende den Zug.'
+  }
+
+  if (playableCards(state).length === 0) {
+    return 'Keine passende Karte — ziehe eine Karte.'
+  }
+
+  return 'Du bist dran.'
+}
+
+function renderActions(state: GameState, humanId: string): string {
+  if (state.phase !== 'playing' || currentPlayer(state).id !== humanId) {
+    return ''
+  }
+
+  if (state.pendingPenalty) {
+    return `
+      <div class="actions">
+        <button type="button" class="btn btn--primary" data-action="take-penalty">
+          Strafe aufnehmen (${state.pendingPenalty.amount} Karten)
+        </button>
+      </div>
+    `
+  }
+
+  const drawDisabled = !canDraw(state)
+  const endTurn = state.drawnCardId
+    ? '<button type="button" class="btn" data-action="end-turn">Zug beenden</button>'
+    : ''
+
+  return `
+    <div class="actions">
+      <button type="button" class="btn" data-action="draw"${drawDisabled ? ' disabled' : ''}>
+        Karte ziehen
+      </button>
+      ${endTurn}
+    </div>
+  `
+}
+
+function renderOverlays(state: GameState, humanId: string): string {
+  if (state.phase === 'choose-color' && state.colorChooserId === humanId) {
+    return `
+      <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="color-title">
+        <div class="dialog">
+          <h2 id="color-title">Farbe wählen</h2>
+          <div class="color-choices">
+            ${COLORS.map(
+              (color) => `
+                <button type="button" class="color-choice color-choice--${color}" data-action="choose-color" data-color="${color}">
+                  ${symbolMarkup(color)}
+                  <span>${COLOR_LABELS[color]}</span>
+                </button>
+              `,
+            ).join('')}
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  if (state.phase === 'round-over') {
+    const winner = state.winnerId ? findPlayer(state, state.winnerId) : undefined
+    return `
+      <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="winner-title">
+        <div class="dialog">
+          <h2 id="winner-title">Runde beendet</h2>
+          <p class="winner">${escapeHtml(winner?.name ?? 'Niemand')} gewinnt!</p>
+          <button type="button" class="btn btn--primary" data-action="new-round">Neue Runde</button>
+        </div>
+      </div>
+    `
+  }
+
+  return ''
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
