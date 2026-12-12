@@ -693,6 +693,8 @@ button.card {
   place-items: center;
   width: var(--cw);
   height: var(--cw);
+  /* Centers the circle on the middle of the two cards beside it. */
+  margin-block: calc(var(--cw) * 0.225);
   border: 4px solid rgb(255 255 255 / 85%);
   border-radius: 50%;
   background: var(--chip-color);
