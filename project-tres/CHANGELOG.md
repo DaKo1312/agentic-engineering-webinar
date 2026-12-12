@@ -15,6 +15,7 @@
 - Die Auswahl der Gegneranzahl springt nicht mehr
 - „Neustart“ im Kopfbereich startet die Partie jederzeit nach einer Bestätigung neu
 - Spieltisch, Karten, Gegner, Dialoge und Setup um etwa 25 % vergrößert (Desktop); Mobile bleibt kompakt
+- Neues Design: leuchtender Spieltisch in der aktuellen Farbe, eigenes Kartendesign mit Raute, gefächerte Hand mit 3D-Neigung, fliegende Karten beim Geben, Legen und Ziehen, Richtungsring und Konfetti beim Sieg
 - Zwei Schwierigkeitsmodi: „Leicht“ (Bots spielen locker) und „Schwer“ (Bots setzen Sonderkarten gezielt ein)
 - **Epic 2:** „Tres!“-Ruf nach der vorletzten Karte — wird er verpasst, gibt es 2 Strafkarten; der Button pulsiert und das Spiel wartet 2,5 s, Bots rufen automatisch
 - Barrierefreiheit: Tastaturfokus bleibt beim Neuzeichnen erhalten, Dialoge erhalten den Fokus und sperren den Hintergrund, Escape schließt den Neustart-Dialog
