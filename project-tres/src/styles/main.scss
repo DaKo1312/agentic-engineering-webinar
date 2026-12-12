@@ -382,6 +382,8 @@ body {
   align-items: center;
   gap: 12px;
   min-height: 48px;
+  /* Keeps the buttons clear of the direction ring. */
+  margin-top: max(8px, calc(var(--cw) * 0.8 - 34px));
 }
 
 /* ---------- Cards ---------- */
