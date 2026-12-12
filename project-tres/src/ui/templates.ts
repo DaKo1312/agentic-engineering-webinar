@@ -118,6 +118,16 @@ function cardInner(card: Card): string {
     `
   }
 
+  if (card.type === 'wild-draw-four') {
+    return `
+      <span class="card__corner" aria-hidden="true">+4</span>
+      <span class="card__oval card__oval--stacked">
+        <span class="card__wheel card__wheel--small" aria-hidden="true"></span>
+        <span class="card__glyph card__glyph--small" aria-hidden="true">+4</span>
+      </span>
+    `
+  }
+
   const glyph = cardGlyph(card)
   return `
     <span class="card__corner" aria-hidden="true">${glyph}</span>

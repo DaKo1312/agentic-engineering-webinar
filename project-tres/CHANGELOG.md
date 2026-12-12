@@ -14,5 +14,5 @@
 - Bot-Gegner heißen wie echte Personen, die Namen werden jede Runde neu zufällig vergeben
 - Die Auswahl der Gegneranzahl springt nicht mehr
 - Kartendesign an UNO angelehnt (farbige Kartenfläche, weißes Oval) — Werte stehen nicht mehr dreifach auf der Karte, Form-Symbole entfallen
-- Wild-Karte zeigt den vierteiligen Farbkreis als Zeichen für die freie Farbwahl
+- Wild- und +4-Karte zeigen den vierteiligen Farbkreis als Zeichen für die freie Farbwahl
 - Feste Breite für die Farbanzeige, damit die Farbwahl das Mittelfeld nicht mehr verschiebt

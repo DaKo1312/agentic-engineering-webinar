@@ -392,6 +392,23 @@ button.card {
   box-shadow: none;
 }
 
+.card__oval--stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card__wheel--small {
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+  box-shadow: none;
+}
+
+.card__glyph--small {
+  font-size: 1.2rem;
+}
+
 .card-back {
   width: 44px;
   height: 64px;
@@ -828,6 +845,15 @@ button.card {
   .card__wheel {
     width: 38px;
     height: 38px;
+  }
+
+  .card__wheel--small {
+    width: 26px;
+    height: 26px;
+  }
+
+  .card__glyph--small {
+    font-size: 1rem;
   }
 
   .card__corner {
