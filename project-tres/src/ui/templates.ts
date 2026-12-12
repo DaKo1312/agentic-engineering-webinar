@@ -210,6 +210,7 @@ export function renderApp(
   humanId: string,
   animateDiscard = false,
   confirmRestart = false,
+  notice = '',
 ): string {
   const human = findPlayer(state, humanId)
   const humanTurn = state.phase !== 'round-over' && currentPlayer(state).id === humanId
@@ -221,7 +222,7 @@ export function renderApp(
   return `
     <div class="table">
       ${renderTopbar(true)}
-      ${renderPlayfield(state, humanId, animateDiscard)}
+      ${renderPlayfield(state, humanId, animateDiscard, notice)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
         <div class="hand">
@@ -298,6 +299,7 @@ function renderPlayfield(
   state: GameState,
   humanId: string,
   animateDiscard: boolean,
+  notice: string,
 ): string {
   const opponents = state.players.filter((player) => player.id !== humanId).slice(0, 3)
   const seats = opponentSeats(opponents.length)
@@ -314,7 +316,7 @@ function renderPlayfield(
         .join('')}
       <div class="table-center">
         <div class="center-stage">${renderPiles(state, animateDiscard)}</div>
-        <p class="status">${escapeHtml(statusText(state, humanId))}</p>
+        <p class="status">${escapeHtml(statusText(state, humanId, notice))}</p>
         ${renderActions(state, humanId)}
       </div>
     </section>
@@ -363,7 +365,15 @@ function renderPiles(state: GameState, animateDiscard: boolean): string {
   `
 }
 
-export function statusText(state: GameState, humanId: string): string {
+export function statusText(state: GameState, humanId: string, notice = ''): string {
+  const text = turnText(state, humanId)
+  if (state.phase === 'playing' && state.pendingCallId === humanId) {
+    return 'Nur noch eine Karte: Rufe „Tres!“'
+  }
+  return notice ? `${notice} ${text}` : text
+}
+
+function turnText(state: GameState, humanId: string): string {
   if (state.phase === 'round-over') {
     const winner = state.winnerId ? findPlayer(state, state.winnerId) : undefined
     return winner ? `${winner.name} hat die Runde gewonnen!` : 'Runde beendet.'
@@ -399,17 +409,25 @@ export function statusText(state: GameState, humanId: string): string {
 function renderActions(state: GameState, humanId: string): string {
   // The container is always rendered so the table does not jump when
   // buttons appear or disappear.
-  if (state.phase !== 'playing' || currentPlayer(state).id !== humanId) {
-    return '<div class="actions" aria-hidden="true"></div>'
-  }
+  const buttons = state.phase === 'playing' ? actionButtons(state, humanId) : ''
+  return buttons
+    ? `<div class="actions">${buttons}</div>`
+    : '<div class="actions" aria-hidden="true"></div>'
+}
+
+function actionButtons(state: GameState, humanId: string): string {
+  const call =
+    state.pendingCallId === humanId
+      ? '<button type="button" class="btn btn--call" data-action="call-tres">Tres!</button>'
+      : ''
+  if (currentPlayer(state).id !== humanId) return call
 
   if (state.pendingPenalty) {
     return `
-      <div class="actions">
-        <button type="button" class="btn btn--primary" data-action="take-penalty">
-          Strafe aufnehmen (${state.pendingPenalty.amount} Karten)
-        </button>
-      </div>
+      ${call}
+      <button type="button" class="btn btn--primary" data-action="take-penalty">
+        Strafe aufnehmen (${state.pendingPenalty.amount} Karten)
+      </button>
     `
   }
 
@@ -419,12 +437,11 @@ function renderActions(state: GameState, humanId: string): string {
     : ''
 
   return `
-    <div class="actions">
-      <button type="button" class="btn" data-action="draw"${drawDisabled ? ' disabled' : ''}>
-        Karte ziehen
-      </button>
-      ${endTurn}
-    </div>
+    ${call}
+    <button type="button" class="btn" data-action="draw"${drawDisabled ? ' disabled' : ''}>
+      Karte ziehen
+    </button>
+    ${endTurn}
   `
 }
 

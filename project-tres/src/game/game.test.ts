@@ -9,8 +9,10 @@ import {
 } from './cards'
 import { canStackPenalty, matchesCard, penaltyValue } from './rules'
 import {
+  callTres,
   canDraw,
   chooseColor,
+  closeCallWindow,
   createGame,
   drawCard,
   endTurn,
@@ -66,6 +68,7 @@ function makeState(options: StateOptions): GameState {
     drawnCardId: options.drawnCardId ?? null,
     winnerId: null,
     colorChooserId: null,
+    pendingCallId: null,
   }
 }
 
@@ -496,5 +499,50 @@ describe('round end', () => {
     const finished = playCard(state, last.id)
     expect(() => playCard(finished, last.id)).toThrow()
     expect(() => drawCard(finished)).toThrow()
+  })
+})
+
+describe('"Tres!" call', () => {
+  function downToOne(): GameState {
+    const played = number('red', 7)
+    const state = makeState({
+      hands: [[played, number('blue', 1)], [number('green', 2), number('green', 3)]],
+      drawPile: pile(4),
+    })
+    return playCard(state, played.id)
+  }
+
+  it('opens the call window after the second to last card', () => {
+    expect(downToOne().pendingCallId).toBe('player-0')
+  })
+
+  it('closes the window without penalty after a call', () => {
+    const next = closeCallWindow(callTres(downToOne()))
+    expect(next.pendingCallId).toBeNull()
+    expect(next.players[0].hand).toHaveLength(1)
+  })
+
+  it('gives two penalty cards when the call is missing', () => {
+    const next = closeCallWindow(downToOne())
+    expect(next.pendingCallId).toBeNull()
+    expect(next.players[0].hand).toHaveLength(3)
+    expect(next.currentPlayerIndex).toBe(1)
+  })
+
+  it('stays open while the color of a wild card is chosen', () => {
+    const wild = card('wild', 'wild')
+    const state = makeState({
+      hands: [[wild, number('blue', 1)], [number('green', 2)]],
+    })
+    const next = chooseColor(playCard(state, wild.id), 'blue')
+    expect(next.pendingCallId).toBe('player-0')
+  })
+
+  it('is not needed after the last card', () => {
+    const last = number('red', 7)
+    const state = makeState({ hands: [[last], [number('green', 2)]] })
+    const next = playCard(state, last.id)
+    expect(next.pendingCallId).toBeNull()
+    expect(next.winnerId).toBe('player-0')
   })
 })

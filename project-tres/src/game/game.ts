@@ -28,6 +28,8 @@ export interface GameState {
   winnerId: string | null
   /** Player awaiting the color choice after playing a wild card. */
   colorChooserId: string | null
+  /** Player who is down to one card and has not called "Tres!" yet. */
+  pendingCallId: string | null
 }
 
 export interface CreateGameOptions {
@@ -37,6 +39,7 @@ export interface CreateGameOptions {
 }
 
 const DEFAULT_HAND_SIZE = 7
+const CALL_PENALTY = 2
 
 export function createGame(options: CreateGameOptions): GameState {
   const random = options.random ?? Math.random
@@ -85,6 +88,7 @@ export function createGame(options: CreateGameOptions): GameState {
     drawnCardId: null,
     winnerId: null,
     colorChooserId: null,
+    pendingCallId: null,
   }
 }
 
@@ -155,8 +159,11 @@ export function playCard(state: GameState, cardId: string): GameState {
     next.winnerId = nextPlayer.id
     next.pendingPenalty = null
     next.colorChooserId = null
+    next.pendingCallId = null
     return next
   }
+
+  if (nextPlayer.hand.length === 1) next.pendingCallId = nextPlayer.id
 
   if (isWild(played)) {
     // The chosen color decides matching; the card effect runs afterwards.
@@ -235,7 +242,40 @@ export function takePenalty(state: GameState, random: () => number = Math.random
   }
 
   next.pendingPenalty = null
+  // A penalty changes the hand size, so an open call lapses.
+  if (next.pendingCallId === player.id) next.pendingCallId = null
   advance(next, 1)
+  return next
+}
+
+/** Calls "Tres!" for the player who is down to one card. */
+export function callTres(state: GameState): GameState {
+  if (state.pendingCallId === null) return state
+  const next = clone(state)
+  next.pendingCallId = null
+  return next
+}
+
+/**
+ * Closes the call window when the next turn begins. A player who did not
+ * call in time draws two penalty cards.
+ */
+export function closeCallWindow(
+  state: GameState,
+  random: () => number = Math.random,
+): GameState {
+  if (state.pendingCallId === null) return state
+
+  const next = clone(state)
+  const player = next.players.find((candidate) => candidate.id === next.pendingCallId)
+  next.pendingCallId = null
+  if (!player) return next
+
+  for (let i = 0; i < CALL_PENALTY; i++) {
+    const card = drawOne(next, random)
+    if (!card) break
+    player.hand.push(card)
+  }
   return next
 }
 

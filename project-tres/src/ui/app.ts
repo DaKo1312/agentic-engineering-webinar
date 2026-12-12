@@ -1,6 +1,8 @@
 import type { Color } from '../game/cards'
 import {
+  callTres,
   chooseColor,
+  closeCallWindow,
   createGame,
   currentPlayer,
   drawCard,
@@ -15,6 +17,8 @@ import { renderApp, renderSetup, statusText } from './templates'
 const HUMAN_ID = 'player-0'
 const DEFAULT_BOT_COUNT = 2
 const BOT_DELAY_MS = 700
+/** Extra time the human gets to call "Tres!" before play goes on. */
+const CALL_WINDOW_MS = 2500
 const DEFAULT_PLAYER_NAME = 'Du'
 const BOT_NAMES = [
   'Mira',
@@ -39,6 +43,7 @@ export function mountGame(root: HTMLElement): void {
   let state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
   let botTimer: number | null = null
   let confirmRestart = false
+  let notice = ''
 
   // Persistent live region: the visible status is re-rendered on every
   // state change, but screen readers only announce text updates that
@@ -101,7 +106,7 @@ export function mountGame(root: HTMLElement): void {
     const cardId = target.dataset.cardId
     if (cardId) {
       if (target instanceof HTMLButtonElement && target.disabled) return
-      update(() => playCard(state, cardId))
+      takeTurn(() => playCard(state, cardId))
       return
     }
 
@@ -124,19 +129,30 @@ export function mountGame(root: HTMLElement): void {
         startRound()
         break
       case 'draw':
-        update(() => drawCard(state))
+        takeTurn(() => drawCard(state))
         break
       case 'end-turn':
-        update(() => endTurn(state))
+        takeTurn(() => endTurn(state))
         break
       case 'take-penalty':
-        update(() => takePenalty(state))
+        takeTurn(() => takePenalty(state))
+        break
+      case 'call-tres':
+        update(() => callTres(state), 'Du rufst „Tres!“')
         break
       case 'choose-color': {
         const color = target.dataset.color as Color | undefined
         if (color) update(() => chooseColor(state, color))
         break
       }
+    }
+  })
+
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && confirmRestart) {
+      confirmRestart = false
+      render()
+      scheduleBot()
     }
   })
 
@@ -157,6 +173,7 @@ export function mountGame(root: HTMLElement): void {
   function startRound(): void {
     clearBotTimer()
     confirmRestart = false
+    notice = ''
     state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
     lastTopCardId = state.discardPile.at(-1)?.id ?? ''
     announcedStatus = ''
@@ -165,13 +182,29 @@ export function mountGame(root: HTMLElement): void {
     scheduleBot()
   }
 
-  function update(nextState: () => GameState): void {
+  /** A turn action by the human, which also closes an open call window. */
+  function takeTurn(action: () => GameState): void {
+    if (state.pendingCallId === null) {
+      update(action)
+      return
+    }
+    const forgot = forgottenCallNotice()
+    state = closeCallWindow(state)
+    // The penalty cards can make the action illegal (drawing, for example).
+    update(action, forgot)
+  }
+
+  function forgottenCallNotice(): string {
+    return '„Tres!“ vergessen: 2 Strafkarten.'
+  }
+
+  function update(nextState: () => GameState, message = ''): void {
     clearBotTimer()
+    notice = message
     try {
       state = nextState()
     } catch (error) {
       console.error(error)
-      return
     }
     render()
     scheduleBot()
@@ -196,12 +229,41 @@ export function mountGame(root: HTMLElement): void {
     const topCardId = state.discardPile.at(-1)?.id ?? ''
     const animateDiscard = topCardId !== lastTopCardId
     lastTopCardId = topCardId
-    root.innerHTML = renderApp(state, HUMAN_ID, animateDiscard, confirmRestart)
-    const status = confirmRestart ? 'Neustart bestätigen?' : statusText(state, HUMAN_ID)
+    const focused = focusSelector()
+    root.innerHTML = renderApp(state, HUMAN_ID, animateDiscard, confirmRestart, notice)
+    restoreFocus(focused)
+    const status = confirmRestart
+      ? 'Neustart bestätigen?'
+      : statusText(state, HUMAN_ID, notice)
     if (status !== announcedStatus) {
       announcedStatus = status
       announcer.textContent = status
     }
+  }
+
+  /** Remembers the focused control, because rendering replaces every node. */
+  function focusSelector(): string {
+    const element = document.activeElement
+    if (!(element instanceof HTMLElement) || !root.contains(element)) return ''
+    const { cardId, action, color } = element.dataset
+    if (cardId) return `[data-card-id="${cardId}"]`
+    if (!action) return ''
+    return color ? `[data-color="${color}"]` : `[data-action="${action}"]`
+  }
+
+  function restoreFocus(previous: string): void {
+    const dialog = root.querySelector<HTMLElement>('.overlay')
+    // Everything behind an open dialog is not reachable.
+    root
+      .querySelectorAll<HTMLElement>('.table > :not(.overlay)')
+      .forEach((element) => (element.inert = dialog !== null))
+
+    const scope = dialog ?? root
+    const target =
+      scope.querySelector<HTMLElement>('[data-action="call-tres"]') ??
+      (previous ? scope.querySelector<HTMLElement>(previous) : null) ??
+      dialog?.querySelector<HTMLElement>('button')
+    target?.focus({ preventScroll: true })
   }
 
   function scheduleBot(): void {
@@ -213,6 +275,15 @@ export function mountGame(root: HTMLElement): void {
         botTimer = null
         update(() => chooseColor(state, chooseBotColor(state, difficulty)))
       }, BOT_DELAY_MS)
+      return
+    }
+
+    if (state.pendingCallId === HUMAN_ID) {
+      botTimer = window.setTimeout(() => {
+        botTimer = null
+        const forgot = forgottenCallNotice()
+        update(() => closeCallWindow(state), forgot)
+      }, CALL_WINDOW_MS)
       return
     }
 
@@ -233,7 +304,11 @@ export function mountGame(root: HTMLElement): void {
 
     const action = chooseBotAction(state, difficulty)
     if (action.type === 'play') {
-      update(() => playCard(state, action.cardId))
+      // Bots always call correctly, right when they play the card.
+      const next = playCard(state, action.cardId)
+      const called = next.pendingCallId !== null
+      const message = called ? `${currentPlayer(state).name} ruft „Tres!“` : ''
+      update(() => callTres(next), message)
     } else if (action.type === 'draw') {
       update(() => drawCard(state))
     } else {

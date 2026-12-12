@@ -38,6 +38,7 @@ function makeState(
     drawnCardId: null,
     winnerId: null,
     colorChooserId: null,
+    pendingCallId: null,
   }
 }
 

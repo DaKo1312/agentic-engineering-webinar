@@ -1005,3 +1005,24 @@ button.card {
     transition: none !important;
   }
 }
+
+.btn--call {
+  background: #ffd43b;
+  color: #1a1a1a;
+  font-weight: 800;
+  animation: call-pulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes call-pulse {
+  to {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 0.4rem rgb(255 212 59 / 35%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn--call {
+    animation: none;
+    outline: 3px solid #fff;
+  }
+}

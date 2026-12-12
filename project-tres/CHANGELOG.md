@@ -16,6 +16,8 @@
 - „Neustart“ im Kopfbereich startet die Partie jederzeit nach einer Bestätigung neu
 - Spieltisch, Karten, Gegner, Dialoge und Setup um etwa 25 % vergrößert (Desktop); Mobile bleibt kompakt
 - Zwei Schwierigkeitsmodi: „Leicht“ (Bots spielen locker) und „Schwer“ (Bots setzen Sonderkarten gezielt ein)
+- **Epic 2:** „Tres!“-Ruf nach der vorletzten Karte — wird er verpasst, gibt es 2 Strafkarten; der Button pulsiert und das Spiel wartet 2,5 s, Bots rufen automatisch
+- Barrierefreiheit: Tastaturfokus bleibt beim Neuzeichnen erhalten, Dialoge erhalten den Fokus und sperren den Hintergrund, Escape schließt den Neustart-Dialog
 - Kartendesign an UNO angelehnt (farbige Kartenfläche, weißes Oval) — Werte stehen nicht mehr dreifach auf der Karte, Form-Symbole entfallen
 - Wild- und +4-Karte zeigen den vierteiligen Farbkreis als Zeichen für die freie Farbwahl
 - Feste Breite für die Farbanzeige, damit die Farbwahl das Mittelfeld nicht mehr verschiebt
