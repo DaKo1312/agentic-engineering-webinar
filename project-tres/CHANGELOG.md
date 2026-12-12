@@ -6,5 +6,6 @@
 - Umfang festgelegt: Epic 1 + 2 (Epic 3 folgt separat)
 - **Epic 1:** Spielkern umgesetzt — Kartenverteilung, Zug- und Farblogik, alle Sonderkarten, Strafenstapeln, Ziehen und Nachmischen
 - Erster spielbarer Tisch mit eigener Hand, Gegnerkarten, Ablage, Nachziehstapel und aktueller Farbe
+- Gegner sitzen je nach Anzahl um die eigene Hand herum: 1 gegenüber, 2 links/rechts, 3 links/gegenüber/rechts
 - Rundenende mit Gewinnanzeige und „Neue Runde“
 - Platzhalter-Bots halten den Tisch spielbar; echte Bots und „Tres!“-Ruf folgen in Epic 2

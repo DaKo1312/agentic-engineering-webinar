@@ -139,17 +139,7 @@ export function renderApp(state: GameState, humanId: string): string {
   return `
     <div class="table">
       ${renderTopbar()}
-      <section class="opponents" aria-label="Gegner">
-        ${state.players
-          .filter((player) => player.id !== humanId)
-          .map((player) => renderOpponent(player, state))
-          .join('')}
-      </section>
-      <section class="table-center">
-        ${renderPiles(state)}
-        <p class="status" aria-live="polite">${escapeHtml(statusText(state, humanId))}</p>
-        ${renderActions(state, humanId)}
-      </section>
+      ${renderPlayfield(state, humanId)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
         <div class="hand">
@@ -179,6 +169,41 @@ function renderTopbar(): string {
       </div>
       <p class="topbar__tagline">Kartenfarben-Duell</p>
     </header>
+  `
+}
+
+type Seat = 'left' | 'top' | 'right'
+
+/**
+ * Seats around the human player at the bottom: one opponent sits opposite,
+ * two sit left and right, three fill left, opposite and right.
+ */
+function opponentSeats(count: number): Seat[] {
+  if (count === 1) return ['top']
+  if (count === 2) return ['left', 'right']
+  return ['left', 'top', 'right']
+}
+
+function renderPlayfield(state: GameState, humanId: string): string {
+  const opponents = state.players.filter((player) => player.id !== humanId).slice(0, 3)
+  const seats = opponentSeats(opponents.length)
+
+  return `
+    <section class="playfield" aria-label="Spieltisch">
+      ${seats
+        .map((seat, index) => {
+          const opponent = opponents[index]
+          return opponent
+            ? `<div class="seat seat--${seat}">${renderOpponent(opponent, state)}</div>`
+            : ''
+        })
+        .join('')}
+      <div class="table-center">
+        ${renderPiles(state)}
+        <p class="status" aria-live="polite">${escapeHtml(statusText(state, humanId))}</p>
+        ${renderActions(state, humanId)}
+      </div>
+    </section>
   `
 }
 

@@ -71,7 +71,7 @@ body {
   margin: 0 auto;
   min-height: calc(100vh - 56px);
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto 1fr auto;
   gap: 22px;
 }
 
@@ -119,11 +119,34 @@ body {
   letter-spacing: 0.04em;
 }
 
-.opponents {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 14px;
+.playfield {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 2.2fr) minmax(130px, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    '. top .'
+    'left center right';
+  gap: 14px 20px;
+  align-items: center;
+  min-width: 0;
+}
+
+.seat--top {
+  grid-area: top;
+  justify-self: center;
+  align-self: end;
+}
+
+.seat--left {
+  grid-area: left;
+  justify-self: start;
+  align-self: center;
+}
+
+.seat--right {
+  grid-area: right;
+  justify-self: end;
+  align-self: center;
 }
 
 .opponent {
@@ -174,11 +197,13 @@ body {
 }
 
 .table-center {
+  grid-area: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .piles {
@@ -633,8 +658,22 @@ button.card {
     display: none;
   }
 
+  .playfield {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'top top'
+      'left right'
+      'center center';
+    gap: 12px;
+  }
+
+  .seat--top {
+    align-self: center;
+  }
+
   .opponent {
-    min-width: 130px;
+    min-width: 0;
     padding: 8px 12px 10px;
   }
 
