@@ -367,9 +367,29 @@ button.card {
   letter-spacing: -0.02em;
 }
 
-.card__glyph--word {
-  font-size: 1.25rem;
-  letter-spacing: 0.02em;
+.card__wheel {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--red) 0 25%,
+    var(--yellow) 0 50%,
+    var(--green) 0 75%,
+    var(--blue) 0
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.card__wheel--mini {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+  box-shadow: none;
 }
 
 .card-back {
@@ -803,6 +823,11 @@ button.card {
   .card__oval {
     width: 52px;
     height: 72px;
+  }
+
+  .card__wheel {
+    width: 38px;
+    height: 38px;
   }
 
   .card__corner {

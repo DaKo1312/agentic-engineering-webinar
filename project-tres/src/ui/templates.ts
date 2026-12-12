@@ -109,11 +109,20 @@ export function renderCard(card: Card, options: CardRenderOptions = {}): string 
 }
 
 function cardInner(card: Card): string {
+  if (card.type === 'wild') {
+    return `
+      <span class="card__wheel card__wheel--mini" aria-hidden="true"></span>
+      <span class="card__oval">
+        <span class="card__wheel" aria-hidden="true"></span>
+      </span>
+    `
+  }
+
   const glyph = cardGlyph(card)
   return `
     <span class="card__corner" aria-hidden="true">${glyph}</span>
     <span class="card__oval">
-      <span class="card__glyph${card.type === 'wild' ? ' card__glyph--word' : ''}" aria-hidden="true">${glyph}</span>
+      <span class="card__glyph" aria-hidden="true">${glyph}</span>
     </span>
   `
 }
