@@ -227,7 +227,7 @@ export function renderApp(
       ${renderPlayfield(state, humanId, notice)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
-        <div class="hand" style="--overlap:${hand.length > 14 ? -0.62 : hand.length > 9 ? -0.46 : -0.26}">
+        <div class="hand" style="--n:${Math.max(hand.length, 2)};--overlap:${hand.length > 14 ? -0.62 : hand.length > 9 ? -0.46 : -0.26}">
           ${hand
             .map((card, index) =>
               renderCard(card, {
