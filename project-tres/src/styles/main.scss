@@ -161,7 +161,7 @@ body {
   grid-template-columns: minmax(150px, 1fr) minmax(0, 2.2fr) minmax(150px, 1fr);
   grid-template-rows: auto 1fr;
   grid-template-areas:
-    '. top .'
+    'left top right'
     'left center right';
   gap: 10px 18px;
   align-items: center;
