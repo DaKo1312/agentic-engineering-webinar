@@ -53,7 +53,7 @@ export function cardGlyph(card: Card): string {
     case 'draw-two':
       return '+2'
     case 'wild':
-      return '★'
+      return 'Wild'
     case 'wild-draw-four':
       return '+4'
   }
@@ -113,7 +113,7 @@ function cardInner(card: Card): string {
   return `
     <span class="card__corner" aria-hidden="true">${glyph}</span>
     <span class="card__oval">
-      <span class="card__glyph" aria-hidden="true">${glyph}</span>
+      <span class="card__glyph${card.type === 'wild' ? ' card__glyph--word' : ''}" aria-hidden="true">${glyph}</span>
     </span>
   `
 }

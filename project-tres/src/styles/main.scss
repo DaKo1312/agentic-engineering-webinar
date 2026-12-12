@@ -340,7 +340,6 @@ button.card {
 .card.is-disabled {
   cursor: default;
   filter: saturate(0.3);
-  opacity: 0.92;
 }
 
 .card__corner {
@@ -366,6 +365,11 @@ button.card {
   font-size: 2.3rem;
   line-height: 1;
   letter-spacing: -0.02em;
+}
+
+.card__glyph--word {
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
 }
 
 .card-back {
