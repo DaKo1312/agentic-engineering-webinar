@@ -37,6 +37,7 @@ export function mountGame(root: HTMLElement): void {
   let screen: 'setup' | 'game' = 'setup'
   let state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
   let botTimer: number | null = null
+  let confirmRestart = false
 
   // Persistent live region: the visible status is re-rendered on every
   // state change, but screen readers only announce text updates that
@@ -95,6 +96,20 @@ export function mountGame(root: HTMLElement): void {
       case 'new-round':
         startRound()
         break
+      case 'request-restart':
+        confirmRestart = true
+        clearBotTimer()
+        render()
+        break
+      case 'cancel-restart':
+        confirmRestart = false
+        render()
+        scheduleBot()
+        break
+      case 'confirm-restart':
+        confirmRestart = false
+        startRound()
+        break
       case 'draw':
         update(() => drawCard(state))
         break
@@ -128,6 +143,7 @@ export function mountGame(root: HTMLElement): void {
 
   function startRound(): void {
     clearBotTimer()
+    confirmRestart = false
     state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
     lastTopCardId = state.discardPile.at(-1)?.id ?? ''
     announcedStatus = ''
@@ -166,8 +182,8 @@ export function mountGame(root: HTMLElement): void {
     const topCardId = state.discardPile.at(-1)?.id ?? ''
     const animateDiscard = topCardId !== lastTopCardId
     lastTopCardId = topCardId
-    root.innerHTML = renderApp(state, HUMAN_ID, animateDiscard)
-    const status = statusText(state, HUMAN_ID)
+    root.innerHTML = renderApp(state, HUMAN_ID, animateDiscard, confirmRestart)
+    const status = confirmRestart ? 'Neustart bestätigen?' : statusText(state, HUMAN_ID)
     if (status !== announcedStatus) {
       announcedStatus = status
       announcer.textContent = status
@@ -175,7 +191,7 @@ export function mountGame(root: HTMLElement): void {
   }
 
   function scheduleBot(): void {
-    if (botTimer !== null || state.phase === 'round-over') return
+    if (confirmRestart || botTimer !== null || state.phase === 'round-over') return
 
     if (state.phase === 'choose-color') {
       if (state.colorChooserId === HUMAN_ID) return

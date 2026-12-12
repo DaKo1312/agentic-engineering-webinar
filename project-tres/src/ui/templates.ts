@@ -140,7 +140,7 @@ function cardInner(card: Card): string {
 export function renderSetup(botCount: number, playerName: string): string {
   return `
     <div class="setup">
-      ${renderTopbar()}
+      ${renderTopbar(false)}
       <main class="setup__panel">
         <h1 class="setup__title">Wie viele Gegner?</h1>
         <p class="setup__hint">Wähle deinen Namen und 1 bis 3 Bots. Du beginnst die Runde.</p>
@@ -187,6 +187,7 @@ export function renderApp(
   state: GameState,
   humanId: string,
   animateDiscard = false,
+  confirmRestart = false,
 ): string {
   const human = findPlayer(state, humanId)
   const humanTurn = state.phase !== 'round-over' && currentPlayer(state).id === humanId
@@ -197,7 +198,7 @@ export function renderApp(
 
   return `
     <div class="table">
-      ${renderTopbar()}
+      ${renderTopbar(true)}
       ${renderPlayfield(state, humanId, animateDiscard)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
@@ -214,19 +215,26 @@ export function renderApp(
         </div>
         <p class="hand-label">Deine Hand · ${hand.length} Karten</p>
       </section>
-      ${renderOverlays(state, humanId)}
+      ${renderOverlays(state, humanId, confirmRestart)}
     </div>
   `
 }
 
-function renderTopbar(): string {
+function renderTopbar(showRestart: boolean): string {
   return `
     <header class="topbar">
       <div class="brand">
         <span class="brand__mark" aria-hidden="true">t</span>
         <h1>tres</h1>
       </div>
-      <p class="topbar__tagline">Kartenfarben-Duell</p>
+      <div class="topbar__right">
+        <p class="topbar__tagline">Kartenfarben-Duell</p>
+        ${
+          showRestart
+            ? '<button type="button" class="btn btn--small" data-action="request-restart">Neustart</button>'
+            : ''
+        }
+      </div>
     </header>
   `
 }
@@ -377,7 +385,26 @@ function renderActions(state: GameState, humanId: string): string {
   `
 }
 
-function renderOverlays(state: GameState, humanId: string): string {
+function renderOverlays(
+  state: GameState,
+  humanId: string,
+  confirmRestart: boolean,
+): string {
+  if (confirmRestart) {
+    return `
+      <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="restart-title">
+        <div class="dialog">
+          <h2 id="restart-title">Partie neu starten?</h2>
+          <p class="dialog__text">Der aktuelle Fortschritt dieser Runde geht verloren.</p>
+          <div class="dialog__actions">
+            <button type="button" class="btn" data-action="cancel-restart">Abbrechen</button>
+            <button type="button" class="btn btn--primary" data-action="confirm-restart">Neustart</button>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
   if (state.phase === 'choose-color' && state.colorChooserId === humanId) {
     return `
       <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="color-title">
