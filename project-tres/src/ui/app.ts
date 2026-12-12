@@ -6,7 +6,6 @@ import {
   drawCard,
   endTurn,
   playCard,
-  startNextRound,
   takePenalty,
   type GameState,
 } from '../game/game'
@@ -16,11 +15,27 @@ import { renderApp, renderSetup, statusText } from './templates'
 const HUMAN_ID = 'player-0'
 const DEFAULT_BOT_COUNT = 2
 const BOT_DELAY_MS = 700
+const DEFAULT_PLAYER_NAME = 'Du'
+const BOT_NAMES = [
+  'Mira',
+  'Jonas',
+  'Lena',
+  'Finn',
+  'Aylin',
+  'Noah',
+  'Clara',
+  'Emil',
+  'Mia',
+  'Oskar',
+  'Zoe',
+  'Levi',
+]
 
 export function mountGame(root: HTMLElement): void {
   let botCount = DEFAULT_BOT_COUNT
+  let playerName = DEFAULT_PLAYER_NAME
   let screen: 'setup' | 'game' = 'setup'
-  let state = createGame({ playerNames: playerNames(botCount) })
+  let state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
   let botTimer: number | null = null
 
   // Persistent live region: the visible status is re-rendered on every
@@ -44,12 +59,20 @@ export function mountGame(root: HTMLElement): void {
       const count = Number(target.dataset.count)
       if (count >= 1 && count <= 3) {
         botCount = count
-        render()
+        // Update the selection in place instead of re-rendering the screen.
+        root.querySelectorAll<HTMLElement>('.bot-choice').forEach((choice) => {
+          const selected = choice.dataset.count === String(count)
+          choice.classList.toggle('is-selected', selected)
+          choice.setAttribute('aria-checked', String(selected))
+        })
       }
       return
     }
     if (setupAction === 'start-game') {
-      startGame()
+      const input = root.querySelector<HTMLInputElement>('[data-name-input]')
+      const typedName = (input?.value ?? playerName).trim().slice(0, 16)
+      playerName = typedName || DEFAULT_PLAYER_NAME
+      startRound()
       return
     }
     if (setupAction === 'change-setup') {
@@ -69,6 +92,9 @@ export function mountGame(root: HTMLElement): void {
     }
 
     switch (target.dataset.action) {
+      case 'new-round':
+        startRound()
+        break
       case 'draw':
         update(() => drawCard(state))
         break
@@ -83,9 +109,13 @@ export function mountGame(root: HTMLElement): void {
         if (color) update(() => chooseColor(state, color))
         break
       }
-      case 'new-round':
-        update(() => startNextRound(state))
-        break
+    }
+  })
+
+  root.addEventListener('input', (event) => {
+    const target = event.target as HTMLInputElement
+    if (target.matches('[data-name-input]')) {
+      playerName = target.value
     }
   })
 
@@ -96,9 +126,9 @@ export function mountGame(root: HTMLElement): void {
     }
   }
 
-  function startGame(): void {
+  function startRound(): void {
     clearBotTimer()
-    state = createGame({ playerNames: playerNames(botCount) })
+    state = createGame({ playerNames: [playerName, ...randomBotNames(botCount, playerName)] })
     lastTopCardId = state.discardPile.at(-1)?.id ?? ''
     announcedStatus = ''
     screen = 'game'
@@ -122,7 +152,10 @@ export function mountGame(root: HTMLElement): void {
 
   function render(): void {
     if (screen === 'setup') {
-      root.innerHTML = renderSetup(botCount)
+      root.innerHTML = renderSetup(
+        botCount,
+        playerName === DEFAULT_PLAYER_NAME ? '' : playerName,
+      )
       if (announcedStatus !== 'Spielvorbereitung') {
         announcedStatus = 'Spielvorbereitung'
         announcer.textContent = 'Spielvorbereitung: Wähle 1 bis 3 Bots.'
@@ -181,6 +214,15 @@ export function mountGame(root: HTMLElement): void {
   render()
 }
 
-function playerNames(botCount: number): string[] {
-  return ['Du', ...Array.from({ length: botCount }, (_, index) => `Bot ${index + 1}`)]
+function randomBotNames(count: number, playerName: string): string[] {
+  const pool = BOT_NAMES.filter(
+    (name) => name.toLowerCase() !== playerName.trim().toLowerCase(),
+  )
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const swap = pool[i]
+    pool[i] = pool[j]
+    pool[j] = swap
+  }
+  return pool.slice(0, count)
 }

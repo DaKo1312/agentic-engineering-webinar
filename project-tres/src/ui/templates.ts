@@ -118,13 +118,25 @@ function cardInner(card: Card): string {
   `
 }
 
-export function renderSetup(botCount: number): string {
+export function renderSetup(botCount: number, playerName: string): string {
   return `
     <div class="setup">
       ${renderTopbar()}
       <main class="setup__panel">
         <h1 class="setup__title">Wie viele Gegner?</h1>
-        <p class="setup__hint">Wähle 1 bis 3 Bots. Du beginnst die Runde.</p>
+        <p class="setup__hint">Wähle deinen Namen und 1 bis 3 Bots. Du beginnst die Runde.</p>
+        <label class="setup__field">
+          <span class="setup__field-label">Dein Name</span>
+          <input
+            class="name-input"
+            data-name-input
+            type="text"
+            maxlength="16"
+            value="${escapeHtml(playerName)}"
+            placeholder="Du"
+            autocomplete="off"
+          />
+        </label>
         <div class="bot-choices" role="radiogroup" aria-label="Anzahl der Bots">
           ${[1, 2, 3]
             .map(
