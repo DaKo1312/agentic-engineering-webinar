@@ -136,7 +136,7 @@ function renderSetupFan(): string {
 function fanStyle(index: number, count: number): string {
   const offset = index - (count - 1) / 2
   const angle = Math.min(4, 30 / count)
-  const curve = Math.min(2.2, 90 / count ** 2)
+  const curve = Math.min(2.2, 60 / count ** 2)
   return `--rot:${(offset * angle).toFixed(2)}deg;--drop:${(offset ** 2 * curve).toFixed(1)}px`
 }
 
@@ -227,7 +227,7 @@ export function renderApp(
       ${renderPlayfield(state, humanId, notice)}
       <section class="hand-area" aria-label="Deine Hand">
         <h2 class="sr-only">Deine Hand</h2>
-        <div class="hand" style="--n:${Math.max(hand.length, 2)};--overlap:${hand.length > 14 ? -0.62 : hand.length > 9 ? -0.46 : -0.26}">
+        <div class="hand" style="--n:${Math.max(hand.length, 2)}">
           ${hand
             .map((card, index) =>
               renderCard(card, {
