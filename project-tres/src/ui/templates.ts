@@ -112,15 +112,10 @@ function cardInner(card: Card): string {
   const glyph = cardGlyph(card)
   return `
     <span class="card__corner" aria-hidden="true">${glyph}</span>
-    <span class="card__symbol">${symbolMarkup(card.color)}</span>
     <span class="card__oval">
       <span class="card__glyph" aria-hidden="true">${glyph}</span>
     </span>
   `
-}
-
-function symbolMarkup(color: CardColor): string {
-  return `<span class="symbol symbol--${color}" aria-hidden="true"></span>`
 }
 
 export function renderSetup(botCount: number): string {
@@ -279,7 +274,6 @@ function renderPiles(state: GameState, animateDiscard: boolean): string {
       <div class="pile">
         <span class="pile__label">Farbe</span>
         <span class="color-chip color-chip--${choosingColor ? 'wild' : state.currentColor}">
-          ${symbolMarkup(choosingColor ? 'wild' : state.currentColor)}
           <span>${choosingColor ? 'Offen' : COLOR_LABELS[state.currentColor]}</span>
         </span>
       </div>
@@ -362,7 +356,6 @@ function renderOverlays(state: GameState, humanId: string): string {
             ${COLORS.map(
               (color) => `
                 <button type="button" class="color-choice color-choice--${color}" data-action="choose-color" data-color="${color}">
-                  ${symbolMarkup(color)}
                   <span>${COLOR_LABELS[color]}</span>
                 </button>
               `,
